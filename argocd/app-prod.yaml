@@ -1,0 +1,21 @@
+# Application Argo CD : "le dossier k8s/prod du dépôt Git doit être déployé dans le namespace prod"
+apiVersion: argoproj.io/v1alpha1
+kind: Application
+metadata:
+  name: demo-app-prod
+  namespace: argocd
+spec:
+  project: default
+  source:
+    repoURL: https://github.com/Ela-2215/gitops-k8s.git
+    targetRevision: main
+    path: k8s/prod
+  destination:
+    server: https://kubernetes.default.svc
+    namespace: prod
+  syncPolicy:
+    automated:
+      prune: true      # supprime du cluster ce qui a été supprimé de Git
+      selfHeal: true   # annule les modifications faites à la main dans le cluster
+    syncOptions:
+      - CreateNamespace=true   # crée le namespace prod s'il n'existe pas

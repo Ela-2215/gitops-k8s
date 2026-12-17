@@ -1,0 +1,51 @@
+# ===========================================================================
+# Promotion en PROD : lancé À LA MAIN (onglet Actions → "Promotion en PROD" → Run workflow)
+# Copie la version testée en DEV dans le manifest PROD → Argo CD déploie en PROD.
+# On peut aussi indiquer une ancienne version pour revenir en arrière (rollback).
+# ===========================================================================
+name: Promotion en PROD
+
+on:
+  workflow_dispatch:
+    inputs:
+      version:
+        description: "Version à déployer (ex : 1.0.3). Laisser vide pour reprendre la version de DEV."
+        required: false
+        default: ""
+
+permissions:
+  contents: write
+
+jobs:
+  promote:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Récupérer le code
+        uses: actions/checkout@v5
+
+      - name: Mettre à jour le manifest PROD
+        env:
+          INPUT_VERSION: ${{ inputs.version }}
+          IMAGE_NAME: ${{ vars.DOCKERHUB_USERNAME }}/demo-app
+        run: |
+          if [ -n "$INPUT_VERSION" ]; then
+            # Vérifie le format pour éviter toute valeur inattendue
+            echo "$INPUT_VERSION" | grep -Eq '^[0-9]+\.[0-9]+\.[0-9]+$' \
+              || { echo "Format de version invalide : $INPUT_VERSION"; exit 1; }
+            IMAGE="${IMAGE_NAME}:${INPUT_VERSION}"
+          else
+            IMAGE=$(grep -E '^\s*image:' k8s/dev/deployment.yaml | awk '{print $2}')
+          fi
+          echo "Image promue en PROD : $IMAGE"
+
+          sed -i -E "s#^(\s*image: ).*#\1${IMAGE}#" k8s/prod/deployment.yaml
+          if git diff --quiet; then
+            echo "La PROD utilise déjà ${IMAGE}, rien à faire."
+            exit 0
+          fi
+
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git commit -am "deploy(prod): ${IMAGE}"
+          git push origin HEAD:main
+          echo "### ${IMAGE} promue en PROD" >> "$GITHUB_STEP_SUMMARY"

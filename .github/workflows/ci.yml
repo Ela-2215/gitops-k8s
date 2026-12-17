@@ -1,0 +1,66 @@
+# ===========================================================================
+# CI : à chaque modification de l'application (dossier app/) sur la branche main
+#   1. tests  2. construction de l'image Docker  3. publication sur Docker Hub
+#   4. mise à jour du manifest DEV dans Git  → Argo CD déploie en DEV
+# ===========================================================================
+name: CI - build, tests et publication
+
+on:
+  push:
+    branches: [main]
+    paths:
+      - "app/**"
+      - ".github/workflows/ci.yml"
+  workflow_dispatch: {}   # permet aussi de lancer le workflow à la main
+
+permissions:
+  contents: write         # nécessaire pour enregistrer la nouvelle version dans Git
+
+jobs:
+  ci:
+    runs-on: ubuntu-latest
+    env:
+      IMAGE: ${{ vars.DOCKERHUB_USERNAME }}/demo-app
+
+    steps:
+      - name: 1. Récupérer le code
+        uses: actions/checkout@v5
+
+      - name: 2. Installer Node.js
+        uses: actions/setup-node@v5
+        with:
+          node-version: 24
+
+      - name: 3. Installer les dépendances et lancer les tests
+        working-directory: app
+        run: |
+          npm ci
+          npm test
+
+      - name: 4. Calculer le numéro de version
+        run: echo "VERSION=1.0.${{ github.run_number }}" >> "$GITHUB_ENV"
+
+      - name: 5. Se connecter à Docker Hub
+        uses: docker/login-action@v3
+        with:
+          username: ${{ vars.DOCKERHUB_USERNAME }}
+          password: ${{ secrets.DOCKERHUB_TOKEN }}
+
+      - name: 6. Construire et publier l'image Docker
+        uses: docker/build-push-action@v6
+        with:
+          context: app
+          push: true
+          build-args: APP_VERSION=${{ env.VERSION }}
+          tags: ${{ env.IMAGE }}:${{ env.VERSION }}
+
+      - name: 7. Mettre à jour le manifest DEV (GitOps)
+        run: |
+          sed -i -E "s#^(\s*image: ).*#\1${IMAGE}:${VERSION}#" k8s/dev/deployment.yaml
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add k8s/dev/deployment.yaml
+          git commit -m "deploy(dev): ${IMAGE}:${VERSION}"
+          git pull --rebase origin main
+          git push origin HEAD:main
+          echo "### Version ${VERSION} publiée et envoyée en DEV" >> "$GITHUB_STEP_SUMMARY"

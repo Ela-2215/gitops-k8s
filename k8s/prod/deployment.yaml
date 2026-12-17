@@ -1,0 +1,50 @@
+# Deployment = "fais tourner 2 copie(s) de mon application" dans le namespace prod
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: demo-app
+  namespace: prod
+  labels:
+    app: demo-app
+spec:
+  replicas: 2
+  selector:
+    matchLabels:
+      app: demo-app
+  template:
+    metadata:
+      labels:
+        app: demo-app
+    spec:
+      securityContext:
+        runAsNonRoot: true
+        runAsUser: 1000
+      containers:
+        - name: demo-app
+          # La ligne "image" ci-dessous est modifiée automatiquement (par le workflow "Promotion en PROD")
+          image: elaa2215/demo-app:0.0.0
+          ports:
+            - name: http
+              containerPort: 3000
+          env:
+            - name: APP_ENV
+              value: "prod"
+          resources:
+            requests:
+              cpu: 50m
+              memory: 64Mi
+            limits:
+              cpu: 250m
+              memory: 128Mi
+          readinessProbe:
+            httpGet:
+              path: /health
+              port: http
+            periodSeconds: 5
+          livenessProbe:
+            httpGet:
+              path: /health
+              port: http
+            periodSeconds: 10
+          securityContext:
+            allowPrivilegeEscalation: false
