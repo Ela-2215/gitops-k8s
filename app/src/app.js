@@ -123,7 +123,7 @@ function createApp() {
     </form>
   </main>
   <footer>
-    <p>Déployée automatiquement avec GitHub Actions + Argo CD (GitOps)</p>
+    <p>Version 2 : mise à jour automatique avec GitOps</p>
   </footer>
 </body>
 </html>`;
