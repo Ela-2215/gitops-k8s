@@ -22,7 +22,7 @@ spec:
       containers:
         - name: demo-app
           # La ligne "image" ci-dessous est modifiée automatiquement (par le workflow "Promotion en PROD")
-          image: elaa2215/demo-app:1.0.5
+          image: elaa2215/demo-app:1.0.6
           ports:
             - name: http
               containerPort: 3000
