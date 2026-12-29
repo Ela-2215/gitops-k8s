@@ -80,6 +80,14 @@ function createApp() {
           </td>
         </tr>`).join('');
 
+    const parClasse = {};
+    for (const e of etudiants) {
+      const classe = e.classe.toUpperCase();
+      parClasse[classe] = (parClasse[classe] || 0) + 1;
+    }
+    const cartes = Object.entries(parClasse).map(([classe, nombre]) => `
+      <div class="carte"><b>${nombre}</b>${escapeHtml(classe)}</div>`).join('');
+
     return `<!DOCTYPE html>
 <html lang="fr">
 <head>
@@ -98,6 +106,9 @@ function createApp() {
     button { padding: 8px 14px; border: 0; border-radius: 4px; background: ${color}; color: white; cursor: pointer; }
     button.supprimer { background: #c62828; padding: 4px 10px; }
     .erreur { color: #c62828; font-weight: bold; }
+    .resume { display: flex; gap: 16px; flex-wrap: wrap; margin: 16px 0; }
+    .carte { flex: 1; padding: 16px; border-radius: 8px; background: ${color}; color: white; text-align: center; }
+    .carte b { display: block; font-size: 2.2em; }
     footer { text-align: center; color: #666; font-size: 0.9em; }
   </style>
 </head>
@@ -109,7 +120,9 @@ function createApp() {
   </div>
   <main>
     <h1>Liste des étudiants — ISET'Com</h1>
-    <p>${etudiants.length} étudiant(s) inscrit(s)</p>
+    <div class="resume">
+      <div class="carte"><b>${etudiants.length}</b>Total</div>${cartes}
+    </div>
     <table>
       <thead><tr><th>Nom</th><th>Classe</th><th></th></tr></thead>
       <tbody>${lignes}</tbody>

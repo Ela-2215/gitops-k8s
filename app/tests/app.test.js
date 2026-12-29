@@ -96,3 +96,9 @@ test('une route inconnue renvoie 404', async () => {
   const res = await fetch(`${baseUrl}/nexiste-pas`);
   assert.strictEqual(res.status, 404);
 });
+
+test('la page affiche le nombre d\'étudiants par classe', async () => {
+  await envoyerFormulaire('Test Classe', 'ZZ9');
+  const html = await (await fetch(`${baseUrl}/`)).text();
+  assert.match(html, /<b>1<\/b>ZZ9/);
+});
